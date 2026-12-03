@@ -69,6 +69,10 @@ function foldFills(batch: Batch): void {
       totalCost += qty * price;
       lastBuyPrice = price;
       slices += 1;
+      // The opening round counts as opened only once a buy actually
+      // fills: if the opening order is ever rejected, the bot retries
+      // on the next bar instead of sitting flat for the whole window.
+      opened = true;
     } else {
       totalQty = 0n;
       totalCost = 0n;
@@ -138,9 +142,10 @@ await runBars({
       return [];
     }
 
-    // Flat. Opening round: buy the first $200 slice at once.
+    // Flat. Opening round: buy the first $200 slice at once. `opened`
+    // flips only when a buy fill is seen (see foldFills), so a rejected
+    // opening order is retried on the next bar instead of lost.
     if (!opened) {
-      opened = true;
       if (state.cash >= SLICE) return [buySlice()];
       return [];
     }
